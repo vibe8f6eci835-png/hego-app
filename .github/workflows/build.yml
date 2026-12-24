@@ -1,36 +1,633 @@
-name: Build HEGO APK
+import 'package:flutter/material.dart';
 
-on:
-  workflow_dispatch:
-  push:
-    branches: [ "main", "master" ]
+void main() {
+  runApp(const HegoApp());
+}
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
+class HegoApp extends StatelessWidget {
+  const HegoApp({super.key});
 
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Hego Rooms',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        colorSchemeSeed: const Color(0xFFFFC107),
+        scaffoldBackgroundColor: const Color(0xFFF6F7FB),
+        fontFamily: 'Roboto',
+      ),
+      home: const Directionality(
+        textDirection: TextDirection.rtl,
+        child: MainShell(),
+      ),
+    );
+  }
+}
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: 'temurin'
+class MainShell extends StatefulWidget {
+  const MainShell({super.key});
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
+  @override
+  State<MainShell> createState() => _MainShellState();
+}
 
-      - name: Build Debug APK
-        env:
-          GRADLE_OPTS: "-Xmx3g -XX:+HeapDumpOnOutOfMemoryError"
-        run: gradle assembleDebug --stacktrace --no-daemon
+class _MainShellState extends State<MainShell> {
+  int _selectedIndex = 0;
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: hego-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+  // بيانات حساب المنشئ (للعرض والتجربة حالياً)
+  final String ownerName = 'المنشئ';
+  final int ownerLevel = 99;
+  int ownerCoins = 999999;
+
+  void _addCoins(int amount) {
+    setState(() {
+      ownerCoins += amount;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('تم إضافة $amount نقطة إلى حساب المنشئ'),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = [
+      HomeScreen(
+        ownerName: ownerName,
+        ownerLevel: ownerLevel,
+        ownerCoins: ownerCoins,
+        onAddCoins: () => _addCoins(10000),
+      ),
+      const RoomsListScreen(),
+      const MessagesPlaceholderScreen(),
+      ProfileScreen(
+        ownerName: ownerName,
+        ownerLevel: ownerLevel,
+        ownerCoins: ownerCoins,
+        onBoostCoins: () => _addCoins(50000),
+      ),
+    ];
+
+    return Scaffold(
+      body: pages[_selectedIndex],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _selectedIndex,
+        onDestinationSelected: (i) => setState(() => _selectedIndex = i),
+        backgroundColor: Colors.white,
+        indicatorColor: const Color(0xFFFFECB3),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home, color: Color(0xFFF57C00)),
+            label: 'الرئيسية',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.mic_none),
+            selectedIcon: Icon(Icons.mic, color: Color(0xFFF57C00)),
+            label: 'الغرف',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.chat_bubble_outline),
+            selectedIcon: Icon(Icons.chat_bubble, color: Color(0xFFF57C00)),
+            label: 'الرسائل',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person, color: Color(0xFFF57C00)),
+            label: 'حسابي',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class HomeScreen extends StatefulWidget {
+  final String ownerName;
+  final int ownerLevel;
+  final int ownerCoins;
+  final VoidCallback onAddCoins;
+
+  const HomeScreen({
+    super.key,
+    required this.ownerName,
+    required this.ownerLevel,
+    required this.ownerCoins,
+    required this.onAddCoins,
+  });
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  String _selectedFilter = 'جذاب';
+
+  final List<String> _filters = ['جذاب', 'خصيصاً لك', 'سوريا', 'غرفة ألعاب'];
+
+  final List> _games = [
+    {'name': 'ليدو', 'count': '1313', 'color': const Color(0xFF8BC34A), 'tag': 'شائع', 'icon': Icons.casino},
+    {'name': 'دومينو', 'count': '946', 'color': const Color(0xFF26C6DA), 'tag': '', 'icon': Icons.grid_view_rounded},
+    {'name': 'UNO', 'count': '457', 'color': const Color(0xFF29B6F6), 'tag': '', 'icon': Icons.style},
+    {'name': 'Carrom Pool', 'count': '1795', 'color': const Color(0xFFFF7043), 'tag': '', 'icon': Icons.adjust},
+    {'name': 'EightBall', 'count': '546', 'color': const Color(0xFF42A5F5), 'tag': '', 'icon': Icons.sports_cricket},
+    {'name': 'Okey 101', 'count': '21', 'color': const Color(0xFFFFA726), 'tag': 'جديد', 'icon': Icons.layers},
+  ];
+
+  final List> _rooms = [
+    {'title': 'سهرة الشباب نورتوا', 'users': '49', 'tag': 'PK', 'country': 'سوريا'},
+    {'title': 'دردشة صوتية رايقة', 'users': '53', 'tag': 'VIP', 'country': 'سوريا'},
+    {'title': 'تحدي ليدو مباشر', 'users': '82', 'tag': 'ألعاب', 'country': 'عام'},
+    {'title': 'غرفة المنشئ الرسمية', 'users': '120', 'tag': 'مؤسس', 'country': 'سوريا'},
+  ];
+
+  void _openRoom(String title) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: VoiceRoomScreen(roomTitle: title, ownerName: widget.ownerName),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 48, 16, 18),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFFFFE082), Color(0xFFFFF8E1), Color(0xFFF6F7FB)],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // الشريط العلوي
+                Row(
+                  children: [
+                    Stack(
+                      alignment: Alignment.bottomCenter,
+                      children: [
+                        const CircleAvatar(
+                          radius: 26,
+                          backgroundColor: Color(0xFFFFB300),
+                          child: Icon(Icons.person, color: Colors.white, size: 30),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                          decoration: BoxDecoration(
+                            color: Colors.deepOrange,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            'LV.${widget.ownerLevel}',
+                            style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: widget.onAddCoins,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(24),
+                            boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 4)],
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.monetization_on, color: Colors.amber, size: 22),
+                              const SizedBox(width: 6),
+                              Text(
+                                '${widget.ownerCoins}',
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                              ),
+                              const SizedBox(width: 6),
+                              const Icon(Icons.add_circle, color: Colors.orange, size: 20),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF7E57C2),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.verified, color: Colors.amberAccent, size: 16),
+                          SizedBox(width: 4),
+                          Text('المنشئ', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                // البطاقات السريعة
+                Row(
+                  children: [
+                    _QuickCard(title: 'التصنيفات', subtitle: 'الأعلى نقاطاً', colors: const [Color(0xFFFFB74D), Color(0xFFFFCA28)], icon: Icons.emoji_events),
+                    const SizedBox(width: 8),
+                    _QuickCard(title: 'مهمة النمو', subtitle: '10x مكافآت', colors: const [Color(0xFF64B5F6), Color(0xFF90CAF9)], icon: Icons.trending_up),
+                    const SizedBox(width: 8),
+                    _QuickCard(title: 'الإنجازات', subtitle: 'مستوى ${widget.ownerLevel}', colors: const [Color(0xFF7E57C2), Color(0xFFAB47BC)], icon: Icons.workspace_premium),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                // عنوان الألعاب
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('هيا بنا نلعب', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                    TextButton.icon(
+                      onPressed: () => _openRoom('غرفة المنشئ الجديدة'),
+                      icon: const Icon(Icons.add_home_work_outlined, size: 18),
+                      label: const Text('إنشاء'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: _games.length,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 10,
+                    childAspectRatio: 2.3,
+                  ),
+                  itemBuilder: (context, index) {
+                    final g = _games[index];
+                    return InkWell(
+                      onTap: () => _openRoom('غرفة لعبة ${g['name']}'),
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: g['color'] as Color,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(g['icon'] as IconData, color: Colors.white, size: 30),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    g['name'] as String,
+                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.person, color: Colors.white70, size: 14),
+                                      const SizedBox(width: 2),
+                                      Text(g['count'] as String, style: const TextStyle(color: Colors.white, fontSize: 12)),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 20),
+                const Text('اكتشف', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 36,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _filters.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    itemBuilder: (context, index) {
+                      final f = _filters[index];
+                      final selected = f == _selectedFilter;
+                      return ChoiceChip(
+                        label: Text(f),
+                        selected: selected,
+                        onSelected: (_) => setState(() => _selectedFilter = f),
+                        selectedColor: const Color(0xFFFFD54F),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+          sliver: SliverGrid(
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              childAspectRatio: 0.95,
+            ),
+            delegate: SliverChildBuilderDelegate(
+              (context, index) {
+                final r = _rooms[index];
+                return InkWell(
+                  onTap: () => _openRoom(r['title'] as String),
+                  borderRadius: BorderRadius.circular(16),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      gradient: LinearGradient(
+                        colors: index.isEven
+                            ? [const Color(0xFF455A64), const Color(0xFF263238)]
+                            : [const Color(0xFF6A1B9A), const Color(0xFF311B92)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                    ),
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: Colors.black38,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(r['country'] as String, style: const TextStyle(color: Colors.white, fontSize: 11)),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: Colors.redAccent,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(r['tag'] as String, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                            ),
+                          ],
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              r['title'] as String,
+                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                const Icon(Icons.headset_mic, color: Colors.amberAccent, size: 16),
+                                const SizedBox(width: 4),
+                                Text('${r['users']} مستمع', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+              childCount: _rooms.length,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _QuickCard extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final List<Color> colors;
+  final IconData icon;
+
+  const _QuickCard({
+    required this.title,
+    required this.subtitle,
+    required this.colors,
+    required this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Container(
+        height: 76,
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(colors: colors),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+                Icon(icon, color: Colors.white, size: 18),
+              ],
+            ),
+            Text(subtitle, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class VoiceRoomScreen extends StatefulWidget {
+  final String roomTitle;
+  final String ownerName;
+
+  const VoiceRoomScreen({super.key, required this.roomTitle, required this.ownerName});
+
+  @override
+  State<VoiceRoomScreen> createState() => _VoiceRoomScreenState();
+}
+
+class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
+  bool muted = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF1A1A2E),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        title: Text(widget.roomTitle),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            const Text('المتحدثون (تجريبي)', style: TextStyle(color: Colors.white70)),
+            const SizedBox(height: 16),
+            GridView.count(
+              shrinkWrap: true,
+              crossAxisCount: 4,
+              mainAxisSpacing: 16,
+              crossAxisSpacing: 12,
+              children: List.generate(8, (i) {
+                final isOwner = i == 0;
+                return Column(
+                  children: [
+                    CircleAvatar(
+                      radius: 26,
+                      backgroundColor: isOwner ? Colors.amber : Colors.white12,
+                      child: Icon(
+                        isOwner ? Icons.star : Icons.mic_none,
+                        color: isOwner ? Colors.black : Colors.white54,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      isOwner ? widget.ownerName : 'مقعد ${i + 1}',
+                      style: const TextStyle(color: Colors.white, fontSize: 11),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                );
+              }),
+            ),
+            const Spacer(),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                FilledButton.icon(
+                  onPressed: () => setState(() => muted = !muted),
+                  icon: Icon(muted ? Icons.mic_off : Icons.mic),
+                  label: Text(muted ? 'إلغاء الكتم' : 'كتم'),
+                ),
+                const SizedBox(width: 12),
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.pop(context),
+                  style: OutlinedButton.styleFrom(foregroundColor: Colors.redAccent),
+                  icon: const Icon(Icons.call_end),
+                  label: const Text('مغادرة'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class RoomsListScreen extends StatelessWidget {
+  const RoomsListScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('غرف الدردشة الصوتية')),
+      body: const Center(
+        child: Text('اختر غرفة من الرئيسية أو اضغط "إنشاء"'),
+      ),
+    );
+  }
+}
+
+class MessagesPlaceholderScreen extends StatelessWidget {
+  const MessagesPlaceholderScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('الرسائل')),
+      body: const Center(
+        child: Text('لا توجد رسائل جديدة حالياً'),
+      ),
+    );
+  }
+}
+
+class ProfileScreen extends StatelessWidget {
+  final String ownerName;
+  final int ownerLevel;
+  final int ownerCoins;
+  final VoidCallback onBoostCoins;
+
+  const ProfileScreen({
+    super.key,
+    required this.ownerName,
+    required this.ownerLevel,
+    required this.ownerCoins,
+    required this.onBoostCoins,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('حساب المنشئ')),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            const CircleAvatar(
+              radius: 44,
+              backgroundColor: Color(0xFFFFB300),
+              child: Icon(Icons.person, size: 50, color: Colors.white),
+            ),
+            const SizedBox(height: 12),
+            Text(ownerName, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 6),
+            Chip(
+              avatar: const Icon(Icons.verified, color: Colors.amber),
+              label: Text('مؤسس التطبيق • LV.$ownerLevel'),
+            ),
+            const SizedBox(height: 20),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.monetization_on, color: Colors.amber, size: 32),
+                title: const Text('رصيد النقاط / العملات'),
+                subtitle: Text('$ownerCoins نقطة'),
+                trailing: FilledButton(
+                  onPressed: onBoostCoins,
+                  child: const Text('+50,000'),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
